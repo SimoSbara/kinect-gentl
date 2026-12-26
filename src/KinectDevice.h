@@ -15,7 +15,20 @@
 #include "FrameClock.h"
 #include "backend/IDeviceBackend.h"
 
+namespace libfreenect2 {
+class DumpPacketPipeline;
+}
+
 namespace kinect {
+
+class DepthNeon;
+
+// How the frames are computed. With KINECT_NEON the raw data of the sensor are
+// processed here, on `threads` threads; otherwise by libfreenect2.
+struct Processing {
+    bool useCpu = false;  // libfreenect2 only: instead of OpenCL, for the depth
+    unsigned threads = 2;
+};
 
 struct Settings {
     std::uint32_t component = 0;
@@ -35,7 +48,7 @@ struct Settings {
 // class, and the functions below never wait for them.
 class KinectDevice : private libfreenect2::FrameListener {
 public:
-    explicit KinectDevice(bool useCpu);  // for the depth, instead of OpenCL
+    explicit KinectDevice(const Processing& processing);
     ~KinectDevice() override;
 
     // Empty if no Kinect was opened in time. The serial number never changes
@@ -59,15 +72,29 @@ private:
     enum class Stream { None, Color, Depth };
 
     bool onNewFrame(libfreenect2::Frame::Type type, libfreenect2::Frame* frame) override;
-    void handleFrame(libfreenect2::Frame::Type type, const libfreenect2::Frame& frame);
+    // A frame of the current acquisition, waiting to be converted.
+    struct Job {
+        std::shared_ptr<const libfreenect2::Frame> frame;
+        Settings settings;
+        rgbd::FrameInfo info;
+        std::uint64_t acquisition = 0;
+    };
+
+    bool accept(libfreenect2::Frame::Type type, const libfreenect2::Frame& frame, Job& job);
+    void process(const Job& job);
+    void runConverter() noexcept;
+    void convert(const libfreenect2::Frame& frame, const Settings& settings,
+                 std::vector<std::uint8_t>& pixels);
+    void logSpeed(std::uint32_t sequence, Clock::duration time);
 
     void run() noexcept;
     bool connect();
     bool switchStream(Stream from, Stream to);
+    bool prepareProcessing();
     void disconnect();
     void fail(const std::string& reason);  // requires mutex_
 
-    const bool useCpu_;
+    const Processing processing_;
     std::mutex mutex_;  // protects the fields below
     std::condition_variable workChanged_;
     std::condition_variable frameReady_;
@@ -85,9 +112,32 @@ private:
     TimestampExtender timestamps_;
     FrameSelector selector_;
     bool hasFrame_ = false;
+    std::uint64_t lastFrameId_ = 0;  // given to the client, if hasLastFrame_
+    bool hasLastFrame_ = false;
     rgbd::FrameInfo info_;
     std::vector<std::uint8_t> pixels_;
     std::vector<std::uint8_t> spare_;
+#ifdef KINECT_NEON
+    // Made once, when the first stream gives the calibration, and never changed.
+    std::unique_ptr<DepthNeon> depthNeon_;
+    std::vector<float> values_;  // used by the converter of the depth
+
+    // libfreenect2 drops the next frame if its thread is busy: these threads
+    // convert the frames instead. There are two because a colour frame can take
+    // longer than the time between two frames; the depth is converted by one at
+    // a time, with the threads of DepthNeon.
+    std::condition_variable jobReady_;
+    Job nextJob_;  // only the most recent
+    bool depthBusy_ = false;
+    std::vector<std::thread> converters_;
+    libfreenect2::DumpPacketPipeline* pipeline_ = nullptr;  // belongs to device_
+#endif
+
+    // For the messages about the speed, protected by mutex_.
+    std::uint32_t speedFrames_ = 0;
+    std::uint32_t speedSequence_ = 0;
+    Clock::time_point speedStart_{};
+    Clock::duration speedTime_{};
 
     // Used only by the thread.
     std::unique_ptr<libfreenect2::Freenect2> context_;

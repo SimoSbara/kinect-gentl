@@ -8,6 +8,7 @@
 namespace kinect {
 
 class KinectDevice;
+struct Processing;
 struct Settings;
 
 // Publishes one Kinect v2 with the registers of rgbd::SimulatedBackend. Like a
@@ -15,7 +16,7 @@ struct Settings;
 // server ends. DeviceServer never opens two sessions at the same time.
 class KinectBackend : public rgbd::IDeviceBackend {
 public:
-    explicit KinectBackend(bool useCpu);
+    explicit KinectBackend(const Processing& processing);
     ~KinectBackend() override;
 
     std::vector<rgbd::DeviceDescriptor> discover(std::chrono::milliseconds timeout) override;

@@ -30,10 +30,34 @@ producer. To use a local copy, add
 The Kinect needs a USB 3 port and the
 [UsbDk](https://github.com/daynix/UsbDk/releases) driver. Do not install libusbK too.
 
+## Building on Debian ARM64
+
+The system needs `build-essential cmake git pkg-config libusb-1.0-0-dev
+libturbojpeg0-dev` and libfreenect2 0.2.1, without OpenCL or OpenGL:
+
+```
+git clone --branch v0.2.1 --depth 1 https://github.com/OpenKinect/libfreenect2.git
+cd libfreenect2
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_EXAMPLES=OFF -DENABLE_CXX11=ON -DENABLE_OPENCL=OFF -DENABLE_OPENGL=OFF -DCMAKE_INSTALL_PREFIX=$HOME/freenect2
+cmake --build build -j3 --target install
+sudo cp platform/linux/udev/90-kinect2.rules /etc/udev/rules.d/
+```
+
+Then, in this repository:
+
+```
+cmake -B build -DCMAKE_PREFIX_PATH=$HOME/freenect2
+cmake --build build -j3
+ctest --test-dir build
+```
+
+Here libfreenect2 only talks to the sensor. Depth, infrared and colour are
+computed by this server (`KINECT_NEON`, on by default on ARM64).
+
 ## Running
 
 ```
-kinect_server [--cpu] [address] [port]
+kinect_server [--cpu | --threads N] [address] [port]
 ```
 
 It listens on 127.0.0.1 port 48210 unless told otherwise. The protocol has no
@@ -46,9 +70,24 @@ again when it comes back.
 Like a real camera, the server keeps the settings (component, frame rate, depth
 range) when an application closes the camera. Restarting the server resets them.
 
-Depth and infrared are computed with OpenCL, or on the processor with `--cpu`,
-which is much slower. `LIBFREENECT2_LOGGER_LEVEL=debug` shows the messages of
-libfreenect2.
+On Windows depth and infrared are computed with OpenCL, or on the processor with
+`--cpu`, which is much slower. On ARM64 they are computed with NEON on 2 threads;
+`--threads` changes their number. Times per depth frame on an Arduino UNO Q:
+
+| Threads | Depth | Infrared |
+|---|---|---|
+| 1 | 42.7 ms | 16.7 ms |
+| 2 | 22.1 ms | 8.5 ms |
+| 3 | 15.0 ms | 5.8 ms |
+| 4 | 11.7 ms | 4.5 ms |
+
+The NEON version uses a 3x3 mean instead of the bilateral filter of libfreenect2.
+On a recorded scene between 0.45 and 1.07 m the results differ by 0.1 mm (median),
+with the same noise. `record_raw` saves frames and `bench_processing` repeats these
+measurements on them.
+
+`LIBFREENECT2_LOGGER_LEVEL=debug` shows the messages of libfreenect2 and, every 150
+frames, the frame rate, the conversion time and the missing frames.
 
 ## Testing with a camera
 

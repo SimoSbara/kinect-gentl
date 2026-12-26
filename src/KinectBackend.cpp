@@ -163,8 +163,8 @@ private:
 
 }  // namespace
 
-KinectBackend::KinectBackend(bool useCpu)
-    : device_(std::make_shared<KinectDevice>(useCpu)),
+KinectBackend::KinectBackend(const Processing& processing)
+    : device_(std::make_shared<KinectDevice>(processing)),
       settings_(std::make_shared<Settings>(defaultSettings())) {}
 KinectBackend::~KinectBackend() = default;
 
