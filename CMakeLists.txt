@@ -4,6 +4,12 @@ project(kinect_gentl VERSION 0.1.0 LANGUAGES CXX)
 
 option(KINECT_BUILD_TESTS "Build the unit tests" ON)
 
+set(is_arm64 OFF)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+  set(is_arm64 ON)
+endif()
+option(KINECT_NEON "Build the processing of the raw frames with NEON" ${is_arm64})
+
 get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if(NOT multi_config AND NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
@@ -54,6 +60,18 @@ add_executable(kinect_server
 target_compile_definitions(kinect_server PRIVATE KINECT_SERVER_VERSION="${PROJECT_VERSION}")
 target_include_directories(kinect_server SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS})
 target_link_libraries(kinect_server PRIVATE rgbd_server ${freenect2_LIBRARIES})
+
+if(KINECT_NEON)
+  add_library(kinect_processing STATIC src/DepthNeon.cpp)
+  if(NOT MSVC)
+    # The order of the instructions matters on processors that cannot change it.
+    target_compile_options(kinect_processing PRIVATE -mtune=cortex-a53)
+  endif()
+  target_link_libraries(kinect_processing PUBLIC Threads::Threads)
+
+  add_executable(bench_processing tools/bench_processing.cpp)
+  target_link_libraries(bench_processing PRIVATE kinect_processing)
+endif()
 
 add_executable(record_raw tools/record_raw.cpp src/Conversion.cpp)
 target_include_directories(record_raw SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS})
