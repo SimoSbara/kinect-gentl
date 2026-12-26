@@ -78,6 +78,10 @@ if(KINECT_NEON)
 
   add_executable(bench_processing tools/bench_processing.cpp)
   target_link_libraries(bench_processing PRIVATE kinect_processing)
+
+  add_executable(usb_check tools/usb_check.cpp src/Conversion.cpp)
+  target_include_directories(usb_check SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS})
+  target_link_libraries(usb_check PRIVATE kinect_processing ${freenect2_LIBRARIES})
 endif()
 
 add_executable(record_raw tools/record_raw.cpp src/Conversion.cpp)
