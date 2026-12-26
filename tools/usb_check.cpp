@@ -19,6 +19,7 @@
 
 #include "../src/Conversion.h"
 #include "../src/DepthNeon.h"
+#include "../src/UsbTransfers.h"
 
 namespace {
 
@@ -54,6 +55,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: %s [seconds] [threads, 0 to 16]\n", argv[0]);
         return 2;
     }
+    kinect::useLargeUsbTransfers();  // as the server
     libfreenect2::setGlobalLogger(libfreenect2::createConsoleLogger(libfreenect2::Logger::Warning));
     Counter counter;  // outlives the device
     libfreenect2::Freenect2 context;

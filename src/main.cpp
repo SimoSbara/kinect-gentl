@@ -16,6 +16,7 @@
 
 #include "KinectBackend.h"
 #include "KinectDevice.h"
+#include "UsbTransfers.h"
 #include "net/DeviceServer.h"
 
 namespace {
@@ -63,6 +64,7 @@ int main(int argc, char** argv) {
     }
     std::signal(SIGINT, onSignal);
     std::signal(SIGTERM, onSignal);
+    kinect::useLargeUsbTransfers();
     // Errors only, unless LIBFREENECT2_LOGGER_LEVEL asks for more.
     auto level = libfreenect2::Logger::getDefaultLevel();
     if (level == libfreenect2::Logger::Info) level = libfreenect2::Logger::Warning;

@@ -25,6 +25,7 @@
 #include <libfreenect2/packet_pipeline.h>
 
 #include "../src/Conversion.h"
+#include "../src/UsbTransfers.h"
 
 namespace {
 
@@ -125,6 +126,7 @@ int main(int argc, char** argv) {
     if (!save(directory + "/test.tmp", "", 0)) return 1;  // before using the camera
     std::remove((directory + "/test.tmp").c_str());
 
+    kinect::useLargeUsbTransfers();
     libfreenect2::setGlobalLogger(libfreenect2::createConsoleLogger(libfreenect2::Logger::Warning));
     Recorder recorder(static_cast<std::size_t>(count));
     libfreenect2::Freenect2 context;
