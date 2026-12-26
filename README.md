@@ -59,4 +59,13 @@ The other checks are `Infrared`, `Intensity`, `restart`, `rates` and `depth`.
 
 ## Licensing
 
-Apache 2.0. libfreenect2 is used under the same license.
+The code in this repository is licensed under Apache 2.0, except the recipe in
+`vcpkg-ports`, which comes from [vcpkg](https://github.com/microsoft/vcpkg) and
+keeps its MIT license (`vcpkg-ports/LICENSE.txt`).
+
+The libraries are not included: vcpkg downloads them. libfreenect2 is available
+under Apache 2.0 or GPL 2.0, and is used here under Apache 2.0. libusb is
+LGPL 2.1 or later and is linked dynamically. Whoever distributes the compiled
+programs must also follow the licenses of these libraries.
+
+This project is not affiliated with Microsoft. Kinect and Xbox are its trademarks.
