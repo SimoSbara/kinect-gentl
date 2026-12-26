@@ -62,12 +62,17 @@ target_include_directories(kinect_server SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS
 target_link_libraries(kinect_server PRIVATE rgbd_server ${freenect2_LIBRARIES})
 
 if(KINECT_NEON)
-  add_library(kinect_processing STATIC src/DepthNeon.cpp)
+  find_path(TurboJPEG_INCLUDE_DIR turbojpeg.h REQUIRED)
+  find_library(TurboJPEG_LIBRARY turbojpeg REQUIRED)
+  add_library(kinect_processing STATIC
+    src/ColorDecoder.cpp
+    src/DepthNeon.cpp)
   if(NOT MSVC)
     # The order of the instructions matters on processors that cannot change it.
     target_compile_options(kinect_processing PRIVATE -mtune=cortex-a53)
   endif()
-  target_link_libraries(kinect_processing PUBLIC Threads::Threads)
+  target_include_directories(kinect_processing SYSTEM PRIVATE ${TurboJPEG_INCLUDE_DIR})
+  target_link_libraries(kinect_processing PUBLIC ${TurboJPEG_LIBRARY} Threads::Threads)
 
   add_executable(bench_processing tools/bench_processing.cpp)
   target_link_libraries(bench_processing PRIVATE kinect_processing)
