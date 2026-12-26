@@ -166,7 +166,11 @@ bool KinectDevice::accept(Frame::Type type, const Frame& frame, Job& job) {
     if (type == Frame::Depth && !depthNeon_) return false;  // no calibration yet
 #endif
     lastFrame_ = Clock::now();
-    receiving_ = true;
+    if (!receiving_) {
+        // libfreenect2 starts a stream with the last frame of the previous one.
+        receiving_ = true;
+        return false;
+    }
     if (!acquiring_) return false;
     job.info.timestampNs = timestamps_.toNanoseconds(frame.timestamp);
     if (!selector_.select(frame.sequence, job.info.timestampNs, job.info.frameId)) return false;
@@ -336,12 +340,12 @@ void KinectDevice::run() noexcept {
                                   : settings_.component == reg::kComponentIntensity ? Stream::Color
                                                                                     : Stream::Depth;
             if (wanted != current) {
+                receiving_ = false;
                 lock.unlock();
                 const bool switched = switchStream(current, wanted);
                 lock.lock();
                 current = wanted;
                 lastFrame_ = Clock::now();
-                receiving_ = false;
                 if (!switched) error = "the Kinect does not answer";
             } else if (current == Stream::None) {
                 workChanged_.wait(lock);
