@@ -55,6 +55,10 @@ target_compile_definitions(kinect_server PRIVATE KINECT_SERVER_VERSION="${PROJEC
 target_include_directories(kinect_server SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS})
 target_link_libraries(kinect_server PRIVATE rgbd_server ${freenect2_LIBRARIES})
 
+add_executable(record_raw tools/record_raw.cpp src/Conversion.cpp)
+target_include_directories(record_raw SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS})
+target_link_libraries(record_raw PRIVATE ${freenect2_LIBRARIES} Threads::Threads)
+
 if(KINECT_BUILD_TESTS)
   enable_testing()
   add_executable(test_units tests/test_units.cpp src/Conversion.cpp src/FrameClock.cpp)

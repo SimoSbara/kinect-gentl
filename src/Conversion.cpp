@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "Conversion.h"
 
+#include <cstring>
+
 namespace kinect {
 namespace {
 
@@ -51,6 +53,18 @@ void convertColor(const std::uint8_t* src, bool redFirst, std::uint8_t* dst) {
             dst[2] = average(2 - red);
         }
     }
+}
+
+std::vector<std::uint16_t> readP0Tables(const std::uint8_t* response, std::size_t size) {
+    // 32 bytes, then every table is between two unknown values of 2 bytes.
+    constexpr std::size_t kPixels = kDepthWidth * kDepthHeight;
+    constexpr std::size_t kFirst = 32 + 2;
+    constexpr std::size_t kStride = 2 * kPixels + 4;
+    if (!response || size < kFirst + 2 * kStride + 2 * kPixels) return {};
+    std::vector<std::uint16_t> tables(3 * kPixels);
+    for (std::size_t i = 0; i < 3; ++i)
+        std::memcpy(&tables[i * kPixels], response + kFirst + i * kStride, 2 * kPixels);
+    return tables;
 }
 
 }  // namespace kinect

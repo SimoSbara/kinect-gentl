@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 namespace kinect {
 
@@ -21,5 +22,9 @@ void convertInfrared(const float* src, std::uint8_t* dst);
 
 // 1920x1080 with 4 bytes per pixel to RGB8, averaging blocks of 2x2 pixels.
 void convertColor(const std::uint8_t* src, bool redFirst, std::uint8_t* dst);
+
+// The phase offsets in the answer of the sensor, as given by libfreenect2: three
+// tables, one per frequency. Empty if the answer is too short.
+std::vector<std::uint16_t> readP0Tables(const std::uint8_t* response, std::size_t size);
 
 }  // namespace kinect

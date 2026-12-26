@@ -44,6 +44,24 @@ void testDepthAndInfrared() {
     for (std::size_t x = 0; x < std::size(infrared); ++x) CHECK(at(dst, x) == infrared[x]);
 }
 
+void testP0Tables() {
+    constexpr std::size_t kPixels = kDepthWidth * kDepthHeight;
+    std::vector<std::uint8_t> response(32 + 3 * (2 * kPixels + 4), 0);
+    for (std::size_t table = 0; table < 3; ++table) {
+        const std::size_t first = 34 + table * (2 * kPixels + 4);
+        response[first] = static_cast<std::uint8_t>(table + 1);
+        response[first + 2 * kPixels - 1] = static_cast<std::uint8_t>(table + 4);
+    }
+    const std::vector<std::uint16_t> tables = readP0Tables(response.data(), response.size());
+    CHECK(tables.size() == 3 * kPixels);
+    for (std::size_t table = 0; table < 3 && !tables.empty(); ++table) {
+        CHECK(tables[table * kPixels] == table + 1);
+        CHECK(tables[(table + 1) * kPixels - 1] == (table + 4) << 8);
+    }
+    CHECK(readP0Tables(response.data(), response.size() - 3).empty());
+    CHECK(readP0Tables(nullptr, response.size()).empty());
+}
+
 void testColor() {
     std::vector<std::uint8_t> src(1920 * 1080 * 4, 0);
     // The top left block, in BGRX: blue 10, green 20, red 0..120.
@@ -115,6 +133,7 @@ void testSelector() {
 
 int main() {
     testDepthAndInfrared();
+    testP0Tables();
     testColor();
     testTimestamps();
     testSelector();
