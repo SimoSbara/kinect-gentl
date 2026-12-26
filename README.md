@@ -43,6 +43,9 @@ access control: use other addresses only on a trusted network. On the client, se
 A Kinect that is unplugged ends the acquisition with an error; the server opens it
 again when it comes back.
 
+Like a real camera, the server keeps the settings (component, frame rate, depth
+range) when an application closes the camera. Restarting the server resets them.
+
 Depth and infrared are computed with OpenCL, or on the processor with `--cpu`,
 which is much slower. `LIBFREENECT2_LOGGER_LEVEL=debug` shows the messages of
 libfreenect2.
@@ -55,7 +58,8 @@ With the server running, in an environment with `harvesters` and `numpy`:
 python tests/check_camera.py <path to rgbd_gentl_producer.cti> 127.0.0.1 Range
 ```
 
-The other checks are `Infrared`, `Intensity`, `restart`, `rates` and `depth`.
+The other checks are `Infrared`, `Intensity`, `restart`, `rates`,
+`depth` and `settings`.
 
 ## Licensing
 

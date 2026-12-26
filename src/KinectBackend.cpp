@@ -42,15 +42,23 @@ void selectComponent(Settings& settings, std::uint32_t component) {
     settings.payloadSize = width * height * bytesPerPixel;
 }
 
+Settings defaultSettings() {
+    Settings settings;
+    selectComponent(settings, reg::kComponentRange);
+    settings.depthMin = 500;
+    settings.depthMax = reg::kDepthLimit;
+    settings.frameRateMilliHz = reg::kMaxFrameRateMilliHz;
+    return settings;
+}
+
 class KinectSession : public rgbd::IDeviceSession {
 public:
-    KinectSession(std::shared_ptr<KinectDevice> device, const rgbd::DeviceDescriptor& descriptor)
-        : device_(std::move(device)), descriptor_(descriptor) {
-        selectComponent(settings_, reg::kComponentRange);
-        settings_.depthMin = 500;
-        settings_.depthMax = reg::kDepthLimit;
-        settings_.frameRateMilliHz = reg::kMaxFrameRateMilliHz;
-
+    KinectSession(std::shared_ptr<KinectDevice> device, const rgbd::DeviceDescriptor& descriptor,
+                  std::shared_ptr<Settings> settings)
+        : device_(std::move(device)),
+          descriptor_(descriptor),
+          sharedSettings_(std::move(settings)),
+          settings_(*sharedSettings_) {
         registers_.addString(reg::kVendorName, [this] { return descriptor_.vendor; });
         registers_.addString(reg::kModelName, [this] { return descriptor_.model; });
         registers_.addString(reg::kDeviceVersion, [this] { return descriptor_.version; });
@@ -144,9 +152,10 @@ public:
 private:
     const std::shared_ptr<KinectDevice> device_;
     const rgbd::DeviceDescriptor descriptor_;
+    const std::shared_ptr<Settings> sharedSettings_;
     std::mutex mutex_;  // protects the fields below
     rgbd::RegisterMap registers_;
-    Settings settings_;
+    Settings& settings_;  // kept by the backend for the next session
     std::uint32_t paramsLocked_ = 0;
 
     std::vector<std::uint8_t> pixels_;  // acquisition thread only
@@ -154,7 +163,9 @@ private:
 
 }  // namespace
 
-KinectBackend::KinectBackend(bool useCpu) : device_(std::make_shared<KinectDevice>(useCpu)) {}
+KinectBackend::KinectBackend(bool useCpu)
+    : device_(std::make_shared<KinectDevice>(useCpu)),
+      settings_(std::make_shared<Settings>(defaultSettings())) {}
 KinectBackend::~KinectBackend() = default;
 
 std::vector<rgbd::DeviceDescriptor> KinectBackend::discover(std::chrono::milliseconds timeout) {
@@ -169,7 +180,7 @@ std::unique_ptr<rgbd::IDeviceSession> KinectBackend::open(const std::string& dev
     if (descriptor_.id.empty() || deviceId != descriptor_.id)
         throw Error(ErrorCode::NotFound, "unknown device " + deviceId);
     if (!device_->isConnected()) throw Error(ErrorCode::Io, "the Kinect is not connected");
-    return std::make_unique<KinectSession>(device_, descriptor_);
+    return std::make_unique<KinectSession>(device_, descriptor_, settings_);
 }
 
 }  // namespace kinect

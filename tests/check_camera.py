@@ -4,7 +4,7 @@
     python tests/check_camera.py CTI ADDRESS CHECK
 
 CHECK is Range, Infrared or Intensity (1000 frames, about 35 s each), or
-restart, rates, depth. A server has one client at a time: run one check at a time
+restart, rates, depth, settings. A server has one client at a time: run one check at a time
 on each camera.
 """
 import argparse
@@ -110,12 +110,37 @@ def check_depth(ia):
         print("middle: no valid depth")
 
 
+def set_defaults(ia):
+    """The server keeps the settings of the previous client."""
+    node_map = ia.remote_device.node_map
+    node_map.ComponentSelector.value = "Range"
+    node_map.AcquisitionFrameRate.value = 30
+    node_map.DepthRangeMax.value = 8000  # first: the minimum cannot be above it
+    node_map.DepthRangeMin.value = 500
+
+
+def check_settings(h):
+    names = ("ComponentSelector", "AcquisitionFrameRate", "DepthRangeMin", "DepthRangeMax")
+    values = ("Infrared", 7, 700, 3000)
+    ia = h.create(0)
+    set_defaults(ia)
+    for name, value in zip(names, values):
+        getattr(ia.remote_device.node_map, name).value = value
+    ia.destroy()
+    ia = h.create(0)
+    kept = tuple(getattr(ia.remote_device.node_map, name).value for name in names)
+    print("after closing and opening:", dict(zip(names, kept)))
+    set_defaults(ia)
+    ia.destroy()
+    assert kept == values, "the settings were not kept"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("cti")
     parser.add_argument("address")
-    parser.add_argument("check", choices=[*COMPONENTS, "restart", "rates", "depth"])
+    parser.add_argument("check", choices=[*COMPONENTS, "restart", "rates", "depth", "settings"])
     parser.add_argument("--frames", type=int, default=1000)
     parser.add_argument("--save", help="write the last image to this .npy file")
     args = parser.parse_args()
@@ -129,12 +154,17 @@ def main():
         if not h.device_info_list:
             sys.exit(f"no camera at {args.address}")
         print("camera", h.device_info_list[0].id_)
-        ia = h.create(0)
-        if args.check in COMPONENTS:
-            check_component(ia, args.check, args.frames, args.save)
+        if args.check == "settings":
+            check_settings(h)
         else:
-            {"restart": check_restart, "rates": check_rates, "depth": check_depth}[args.check](ia)
-        ia.destroy()
+            ia = h.create(0)
+            set_defaults(ia)
+            if args.check in COMPONENTS:
+                check_component(ia, args.check, args.frames, args.save)
+            else:
+                {"restart": check_restart, "rates": check_rates, "depth": check_depth}[args.check](ia)
+            set_defaults(ia)
+            ia.destroy()
     finally:
         h.reset()
     print("ok")

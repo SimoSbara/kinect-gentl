@@ -8,8 +8,11 @@
 namespace kinect {
 
 class KinectDevice;
+struct Settings;
 
-// Publishes one Kinect v2 with the registers of rgbd::SimulatedBackend.
+// Publishes one Kinect v2 with the registers of rgbd::SimulatedBackend. Like a
+// real camera, it keeps its settings from one session to the next, until the
+// server ends. DeviceServer never opens two sessions at the same time.
 class KinectBackend : public rgbd::IDeviceBackend {
 public:
     explicit KinectBackend(bool useCpu);
@@ -21,6 +24,7 @@ public:
 private:
     std::shared_ptr<KinectDevice> device_;
     rgbd::DeviceDescriptor descriptor_;
+    std::shared_ptr<Settings> settings_;
 };
 
 }  // namespace kinect
