@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: Apache-2.0
+cmake_minimum_required(VERSION 3.20)
+project(kinect_gentl VERSION 0.1.0 LANGUAGES CXX)
+
+option(KINECT_BUILD_TESTS "Build the unit tests" ON)
+
+get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(NOT multi_config AND NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(MSVC)
+  add_compile_options(/W4 /WX /utf-8 /permissive- /MP)
+else()
+  add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+endif()
+
+find_package(Threads REQUIRED)
+find_package(freenect2 CONFIG REQUIRED)
+
+# The protocol, the server and the register map come from the producer. Only
+# the sources: its own CMakeLists.txt needs the EMVA header, useless here.
+# To use a local checkout: -DFETCHCONTENT_SOURCE_DIR_RGBD_PRODUCER=path
+set(RGBD_PRODUCER_REPOSITORY "git@github.com:SimoSbara/rgbd-gentl-producer.git"
+  CACHE STRING "Git repository of the GenTL producer")
+include(FetchContent)
+FetchContent_Declare(rgbd_producer
+  GIT_REPOSITORY "${RGBD_PRODUCER_REPOSITORY}"
+  GIT_TAG d328c55
+  SOURCE_SUBDIR sources-only)  # does not exist: nothing is added to the build
+FetchContent_MakeAvailable(rgbd_producer)
+
+add_library(rgbd_server STATIC
+  "${rgbd_producer_SOURCE_DIR}/src/common/RegisterMap.cpp"
+  "${rgbd_producer_SOURCE_DIR}/src/net/DeviceServer.cpp"
+  "${rgbd_producer_SOURCE_DIR}/src/net/Protocol.cpp"
+  "${rgbd_producer_SOURCE_DIR}/src/net/Socket.cpp")
+target_include_directories(rgbd_server PUBLIC "${rgbd_producer_SOURCE_DIR}/src")
+target_link_libraries(rgbd_server PUBLIC Threads::Threads)
+if(WIN32)
+  target_compile_definitions(rgbd_server PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX)
+  target_link_libraries(rgbd_server PUBLIC ws2_32)
+endif()
+
+add_executable(kinect_server
+  src/Conversion.cpp
+  src/FrameClock.cpp
+  src/KinectBackend.cpp
+  src/KinectDevice.cpp
+  src/main.cpp)
+target_compile_definitions(kinect_server PRIVATE KINECT_SERVER_VERSION="${PROJECT_VERSION}")
+target_include_directories(kinect_server SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS})
+target_link_libraries(kinect_server PRIVATE rgbd_server ${freenect2_LIBRARIES})
+
+if(KINECT_BUILD_TESTS)
+  enable_testing()
+  add_executable(test_units tests/test_units.cpp src/Conversion.cpp src/FrameClock.cpp)
+  target_include_directories(test_units PRIVATE src)
+  add_test(NAME units COMMAND test_units)
+endif()
