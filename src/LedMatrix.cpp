@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <utility>
 
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -22,6 +23,13 @@ namespace {
 // The service that connects the programs on Linux to the microcontroller.
 constexpr char kRouter[] = "/var/run/arduino-router.sock";
 constexpr std::chrono::seconds kPeriod{2};  // the sketch waits for 7 seconds
+constexpr std::chrono::milliseconds kCheckTime{250};
+// Nothing is shown before, unless the Kinect is found: it needs a moment.
+constexpr std::chrono::seconds kStartTime{5};
+// When the board starts, the microcontroller can be ready after the server.
+constexpr int kFailuresBeforeWarning = 10;
+
+enum class State : unsigned char { Off = 0, Ready = 1, Missing = 2 };  // as in the sketch
 
 bool isUnoQ() {
     std::ifstream file("/proc/device-tree/compatible", std::ios::binary);
@@ -29,8 +37,8 @@ bool isUnoQ() {
     return names.find("arduino,imola") != std::string::npos;
 }
 
-// Calls show_3d(on) with MessagePack-RPC. Returns false if nobody answers it.
-bool show(bool on) {
+// Calls camera_state(state) with MessagePack-RPC. Returns false if nobody answers it.
+bool show(State state) {
     const int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (fd < 0) return false;
     const timeval timeout{1, 0};
@@ -40,9 +48,9 @@ bool show(bool on) {
     address.sun_family = AF_UNIX;
     std::memcpy(address.sun_path, kRouter, sizeof(kRouter));
 
-    // [request = 0, id = 1, "show_3d", [on]]
-    const unsigned char request[] = {0x94, 0,   1,   0xa7, 's', 'h', 'o',
-                                     'w',  '_', '3', 'd',  0x91, static_cast<unsigned char>(on ? 0xc3 : 0xc2)};
+    // [request = 0, id = 1, "camera_state", [state]]
+    const unsigned char request[] = {0x94, 0,   1,   0xac, 'c', 'a', 'm', 'e', 'r', 'a',
+                                     '_',  's', 't', 'a',  't', 'e', 0x91, static_cast<unsigned char>(state)};
     // [response = 1, id = 1, error = nil, ...]
     const unsigned char expected[] = {0x94, 1, 1, 0xc0};
     unsigned char reply[sizeof(expected)];
@@ -61,7 +69,7 @@ bool show(bool on) {
 
 }  // namespace
 
-LedMatrix::LedMatrix() {
+LedMatrix::LedMatrix(std::function<bool()> isConnected) : isConnected_(std::move(isConnected)) {
     if (isUnoQ()) thread_ = std::thread(&LedMatrix::run, this);
 }
 
@@ -76,19 +84,33 @@ LedMatrix::~LedMatrix() {
 }
 
 void LedMatrix::run() noexcept {
-    bool warned = false;
+    using Clock = std::chrono::steady_clock;
+    const Clock::time_point start = Clock::now();
+    Clock::time_point lastCall{};
+    State shown = State::Off;
+    int failures = 0;  // -1 once it has answered or the warning was given
     std::unique_lock<std::mutex> lock(mutex_);
     while (!stop_) {
         lock.unlock();
-        if (!show(true) && !warned) {
-            std::fprintf(stderr, "the LED matrix does not answer: is unoq/led_matrix loaded?\n");
-            warned = true;
+        const Clock::time_point now = Clock::now();
+        State state = isConnected_() ? State::Ready : State::Missing;
+        if (state == State::Missing && shown == State::Off && now - start < kStartTime)
+            state = State::Off;
+        if (state != shown || (state != State::Off && now - lastCall >= kPeriod)) {
+            shown = state;
+            lastCall = now;
+            if (show(state)) {
+                failures = -1;
+            } else if (failures >= 0 && ++failures == kFailuresBeforeWarning) {
+                std::fprintf(stderr, "the LED matrix does not answer: is unoq/led_matrix loaded?\n");
+                failures = -1;
+            }
         }
         lock.lock();
-        stopped_.wait_for(lock, kPeriod, [this] { return stop_; });
+        stopped_.wait_for(lock, kCheckTime, [this] { return stop_; });
     }
     lock.unlock();
-    show(false);
+    show(State::Off);
 }
 
 }  // namespace kinect
@@ -97,7 +119,7 @@ void LedMatrix::run() noexcept {
 
 namespace kinect {
 
-LedMatrix::LedMatrix() = default;
+LedMatrix::LedMatrix(std::function<bool()>) {}
 LedMatrix::~LedMatrix() = default;
 
 }  // namespace kinect

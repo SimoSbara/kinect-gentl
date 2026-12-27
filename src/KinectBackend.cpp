@@ -175,6 +175,8 @@ KinectBackend::KinectBackend(const Processing& processing)
       settings_(std::make_shared<Settings>(defaultSettings())) {}
 KinectBackend::~KinectBackend() = default;
 
+bool KinectBackend::isConnected() const { return device_->isConnected(); }
+
 std::vector<rgbd::DeviceDescriptor> KinectBackend::discover(std::chrono::milliseconds timeout) {
     const std::string serial = device_->waitSerial(timeout);
     if (serial.empty()) return {};

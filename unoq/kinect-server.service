@@ -4,7 +4,7 @@
 [Unit]
 Description=Kinect v2 GenTL server
 After=network.target arduino-router.service
-# Without the Kinect the server ends at once: try again for as long as needed.
+# Try again for as long as needed.
 StartLimitIntervalSec=0
 
 [Service]

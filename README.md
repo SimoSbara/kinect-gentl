@@ -14,6 +14,12 @@ The server also sends `xml/kinect.xml`, the GenICam description of the camera: t
 producer passes it to the application without knowing what the Kinect can do. A new
 feature needs a node there and a register in `src/KinectBackend.cpp`.
 
+On an Arduino UNO Q the LED matrix shows the state of the camera:
+
+| Ready | Kinect not connected |
+|---|---|
+| ![Moving fringes, then 3D](docs/led-ready.gif) | ![Pulsing KO](docs/led-missing.gif) |
+
 It is developed on Windows x64; the final host is an Arduino UNO Q (Debian, ARM64).
 
 ## Getting started
@@ -152,7 +158,7 @@ producer has an
 [example with Balluff ImpactControlCenter](https://github.com/SimoSbara/network-gentl-producer#example-balluff-impactcontrolcenter).
 
 A Kinect that is unplugged ends the acquisition with an error; the server opens it
-again when it comes back.
+again when it comes back. It can also be started before the Kinect is connected.
 
 Like a real camera, the server keeps the settings (component, frame rate, depth
 range) when an application closes the camera. Restarting the server resets them.
@@ -190,11 +196,10 @@ sudo systemctl enable --now kinect-server
 The service expects the program in `/home/arduino/kinect-gentl/build` and listens on
 every network of the board: change the file if you need something else.
 
-**When the LED matrix shows the moving fringes and "3D", the camera is ready**: the
-Kinect was found and the server accepts connections. It takes about half a minute from
-the power on, and needs the [sketch](#led-matrix-of-the-arduino-uno-q). If the Kinect is
-missing the matrix stays as it was, and the server tries again every few seconds until
-the Kinect is connected.
+**When the [LED matrix](#led-matrix-of-the-arduino-uno-q) shows the moving fringes and
+"3D", the camera is ready**: the Kinect was found and applications can connect. It takes
+about half a minute from the power on. If it shows "KO", connect the Kinect or check its
+power supply: the server keeps looking for it, there is nothing to restart.
 
 | Command | Use |
 |---|---|
@@ -206,16 +211,31 @@ the Kinect is connected.
 
 ### LED matrix of the Arduino UNO Q
 
-While the server runs, the LED matrix of the board shows a sine shifted by 0, 120
-and 240 degrees, as the light of the sensor, and then "3D". The matrix belongs
-to the microcontroller, which needs a sketch, loaded once from the board itself.
-It replaces the sketch that is there:
+| LED matrix | Meaning |
+|---|---|
+| ![Moving fringes, then 3D](docs/led-ready.gif) | The Kinect is connected. The fringes are a sine shifted by 0, 120 and 240 degrees, as the light with which the sensor measures the distance |
+| ![Pulsing KO](docs/led-missing.gif) | The server runs, but the Kinect is unplugged or has no power |
+| Off, or something else | The server does not run, or the sketch is not loaded |
+
+The matrix belongs to the microcontroller, which needs a sketch, loaded once from the
+board itself. It replaces the sketch that is there:
 
 ```
 arduino-cli compile --profile default --upload unoq/led_matrix
 ```
 
-The server works without it too.
+After an update of `unoq/led_matrix` load it again. The server works without it too.
+
+The server and the sketch are on two different processors. Every 2 seconds, and at every
+change, the server calls the function `camera_state` of the sketch, a remote procedure
+call that goes through the `arduino-router` service of the board:
+
+```
+kinect_server --socket--> arduino-router --serial port--> camera_state(1) in the sketch
+```
+
+The sketch draws the animations by itself. If the calls stop for 7 seconds it turns the
+matrix off, so that it never shows "3D" when the server is not there.
 
 ## Testing with a camera
 

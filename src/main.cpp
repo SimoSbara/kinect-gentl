@@ -71,11 +71,15 @@ int main(int argc, char** argv) {
     if (level == libfreenect2::Logger::Info) level = libfreenect2::Logger::Warning;
     libfreenect2::setGlobalLogger(libfreenect2::createConsoleLogger(level));
     try {
-        rgbd::net::DeviceServer server(std::make_shared<kinect::KinectBackend>(processing), host,
-                                       static_cast<std::uint16_t>(port));
+        const auto backend = std::make_shared<kinect::KinectBackend>(processing);
+        const kinect::LedMatrix ledMatrix([backend] { return backend->isConnected(); });
+        for (int tries = 0; backend->discover(std::chrono::milliseconds(200)).empty(); ++tries) {
+            if (g_stop) return 0;
+            if (tries == 25) std::fprintf(stderr, "waiting for the Kinect\n");
+        }
+        rgbd::net::DeviceServer server(backend, host, static_cast<std::uint16_t>(port));
         std::printf("listening on %s port %u\n", host, static_cast<unsigned>(server.port()));
         std::fflush(stdout);
-        const kinect::LedMatrix ledMatrix;
         while (!g_stop) std::this_thread::sleep_for(std::chrono::milliseconds(100));
     } catch (const std::exception& error) {
         std::fprintf(stderr, "%s\n", error.what());
