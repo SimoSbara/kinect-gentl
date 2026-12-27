@@ -29,7 +29,8 @@ Arduino UNO Q. You need:
 
 - a Kinect v2 with its adapter for Windows (power supply and USB 3);
 - an Arduino UNO Q with its system already set up and connected to your network, and
-  a powered USB-C hub with USB 3 ports;
+  a powered USB-C hub with a USB 3 port for the Kinect;
+- for the [full speed](#cable-or-wi-fi), a Gigabit Ethernet adapter on the hub;
 - a 64-bit Windows PC with [Git](https://git-scm.com),
   [CMake](https://cmake.org/download/) 3.20+ and Visual Studio 2022 with the C++
   tools.
@@ -115,7 +116,7 @@ of the display.
 | The server never prints `connected` | The power supply of the Kinect, the USB 3 port, the udev rule; then plug the Kinect in again |
 | No camera in the application | `Test-NetConnection 192.168.1.50 -Port 48210` must succeed; the variables must be set before the application starts, in the same window |
 | Still no camera | Build the server and the producer from the current versions: their protocol versions must match |
-| Few images per second | The network: at 30 Hz `Range` needs about 100 Mbit/s and `Intensity` about 220, more than most Wi-Fi connections of the board |
+| Few images per second | The network: use a [cable](#cable-or-wi-fi). At 30 Hz `Range` needs about 100 Mbit/s and `Intensity` about 200. For `Intensity`, also more light |
 
 ## Building on Windows
 
@@ -181,6 +182,26 @@ measurements on them.
 
 `LIBFREENECT2_LOGGER_LEVEL=debug` shows the messages of libfreenect2 and, every 150
 frames, the frame rate, the conversion time and the missing frames.
+
+### Cable or Wi-Fi
+
+Use a network cable for the full speed. Frame rates measured on an Arduino UNO Q, with
+the Kinect and a Gigabit Ethernet adapter on the same USB-C hub:
+
+| Image | Data of each image | Cable | Wi-Fi |
+|---|---|---|---|
+| `Range` | 0.43 MB | 30 fps | about 7 fps |
+| `Infrared` | 0.43 MB | 30 fps | not measured |
+| `Intensity`, 1920x1080 | about 0.85 MB, JPEG | 15 fps, all that the sensor sent | about 7 fps |
+
+The Kinect halves the frame rate of the colour when there is little light, as in this
+test: at 30 fps `Intensity` needs about 200 Mbit/s, still to be tried. Over the cable no
+frame was lost in 1200 of `Range` and 350 of `Intensity`, with nothing else running on
+the board. The Wi-Fi depends on the distance and on the other devices.
+
+The adapter was on a USB 2.0 port, 480 Mbit/s, which is enough: leave the USB 3 port to
+the Kinect. With both connections the board has two addresses: `ip -br address` shows
+them, and the application must use that of the cable.
 
 ### Starting with the board
 
