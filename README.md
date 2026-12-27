@@ -14,6 +14,8 @@ The server also sends `xml/kinect.xml`, the GenICam description of the camera: t
 producer passes it to the application without knowing what the Kinect can do. A new
 feature needs a node there and a register in `src/KinectBackend.cpp`.
 
+[![Arduino UNO Q with the server running and the Kinect connected](docs/media/uno-q.gif)](docs/media/uno-q.mp4)
+
 On an Arduino UNO Q the LED matrix shows the state of the camera:
 
 | Ready | Kinect not connected |
