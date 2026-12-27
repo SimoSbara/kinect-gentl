@@ -3,6 +3,10 @@
 // the depth with a plain version of the algorithm of libfreenect2.
 //
 //   bench_processing DIRECTORY [seconds per test]
+//
+// The algorithm and its constants come from libfreenect2, rewritten and changed:
+// Copyright (c) 2014 individual OpenKinect contributors, see
+// third_party/libfreenect2/CONTRIB. Used under the Apache License 2.0.
 #include <algorithm>
 #include <chrono>
 #include <cmath>

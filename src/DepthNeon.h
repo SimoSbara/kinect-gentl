@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+//
+// The algorithm and its constants come from libfreenect2, rewritten and changed:
+// Copyright (c) 2014 individual OpenKinect contributors, see
+// third_party/libfreenect2/CONTRIB. Used under the Apache License 2.0.
 #pragma once
 
 #include <condition_variable>

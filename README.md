@@ -294,6 +294,12 @@ The code in this repository is licensed under Apache 2.0, except the recipe in
 `vcpkg-ports`, which comes from [vcpkg](https://github.com/microsoft/vcpkg) and
 keeps its MIT license (`vcpkg-ports/LICENSE.txt`).
 
+The computation of depth and infrared in `src/DepthNeon.cpp`, and the reference in
+`tools/bench_processing.cpp`, are derived from
+[libfreenect2](https://github.com/OpenKinect/libfreenect2), Copyright (c) 2014
+individual OpenKinect contributors (`third_party/libfreenect2/CONTRIB`), under
+Apache 2.0.
+
 The libraries are not included: vcpkg downloads them. libfreenect2 is available
 under Apache 2.0 or GPL 2.0, and is used here under Apache 2.0. libusb is
 LGPL 2.1 or later and is linked dynamically. Whoever distributes the compiled
