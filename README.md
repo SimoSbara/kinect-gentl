@@ -188,8 +188,13 @@ sudo systemctl enable --now kinect-server
 ```
 
 The service expects the program in `/home/arduino/kinect-gentl/build` and listens on
-every network of the board: change the file if you need something else. If the Kinect
-is missing it tries again every few seconds.
+every network of the board: change the file if you need something else.
+
+**When the LED matrix shows the moving fringes and "3D", the camera is ready**: the
+Kinect was found and the server accepts connections. It takes about half a minute from
+the power on, and needs the [sketch](#led-matrix-of-the-arduino-uno-q). If the Kinect is
+missing the matrix stays as it was, and the server tries again every few seconds until
+the Kinect is connected.
 
 | Command | Use |
 |---|---|
