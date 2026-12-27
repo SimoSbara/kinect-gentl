@@ -66,6 +66,7 @@ add_executable(kinect_server
   src/KinectBackend.cpp
   src/KinectDevice.cpp
   src/LedMatrix.cpp
+  src/UsbAddress.cpp
   src/main.cpp)
 target_compile_definitions(kinect_server PRIVATE KINECT_SERVER_VERSION="${PROJECT_VERSION}")
 target_include_directories(kinect_server PRIVATE src)
@@ -96,7 +97,8 @@ target_link_libraries(record_raw PRIVATE ${freenect2_LIBRARIES} Threads::Threads
 
 if(KINECT_BUILD_TESTS)
   enable_testing()
-  add_executable(test_units tests/test_units.cpp src/Conversion.cpp src/FrameClock.cpp)
+  add_executable(test_units tests/test_units.cpp src/Conversion.cpp src/FrameClock.cpp
+    src/UsbAddress.cpp)
   target_include_directories(test_units PRIVATE src)
   add_test(NAME units COMMAND test_units)
 endif()

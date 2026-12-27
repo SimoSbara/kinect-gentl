@@ -135,6 +135,8 @@ private:
     Clock::duration speedTime_{};
 
     // Used only by the thread.
+    std::string usbAddress_;  // empty if unknown
+    Clock::time_point lastUsbCheck_{};
     std::unique_ptr<libfreenect2::Freenect2> context_;
     std::unique_ptr<libfreenect2::Freenect2Device> device_;
     std::thread thread_;  // last: it uses all the others

@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <initializer_list>
 #include <limits>
+#include <string>
 #include <vector>
 
 #include "Conversion.h"
 #include "FrameClock.h"
+#include "UsbAddress.h"
 
 using namespace kinect;
 
@@ -129,9 +134,33 @@ void testSelector() {
     CHECK(r.gaps == 4 && r.sent < 90 && r.lastId >= 94 && r.lastId <= 100);
 }
 
+void testUsbAddress() {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "kinect_gentl_test_usb";
+    const auto add = [&](const char* name, std::initializer_list<const char*> values) {
+        fs::create_directories(root / name);
+        auto value = values.begin();
+        for (const char* file : {"idVendor", "serial", "busnum", "devnum"})
+            std::ofstream(root / name / file) << *value++ << '\n';
+    };
+    fs::remove_all(root);
+    const std::string path = root.string();
+    CHECK(kinect::findUsbAddress("123", path.c_str()).empty());  // no such folder
+    add("1-1", {"05e3", "123", "1", "2"});  // another vendor
+    add("2-1", {"045e", "999", "2", "2"});  // another Kinect
+    fs::create_directories(root / "2-0.interface");  // an interface: it has no such files
+    CHECK(kinect::findUsbAddress("123", path.c_str()).empty());
+    add("2-1.1", {"045e", "123", "2", "3"});
+    CHECK(kinect::findUsbAddress("123", path.c_str()) == "2-3");
+    add("2-1.1", {"045e", "123", "2", "4"});  // plugged in again
+    CHECK(kinect::findUsbAddress("123", path.c_str()) == "2-4");
+    fs::remove_all(root);
+}
+
 }  // namespace
 
 int main() {
+    testUsbAddress();
     testDepthAndInfrared();
     testP0Tables();
     testColor();

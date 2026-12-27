@@ -13,6 +13,7 @@
 #endif
 #include "Conversion.h"
 #include "KinectRegisters.h"
+#include "UsbAddress.h"
 #include "common/Error.h"
 
 namespace kinect {
@@ -26,6 +27,7 @@ using std::chrono::milliseconds;
 constexpr milliseconds kRetryTime{2000};
 constexpr milliseconds kFirstFrameTimeout{6000};
 constexpr milliseconds kFrameTimeout{2000};
+constexpr milliseconds kUsbCheckTime{1000};
 constexpr std::uint32_t kSpeedFrames = 150;  // between two messages
 
 void log(const std::string& text) { std::fprintf(stderr, "%s\n", text.c_str()); }
@@ -322,6 +324,18 @@ void KinectDevice::run() noexcept {
                 continue;
             }
 
+            // Without a stream nothing else tells that the Kinect was unplugged.
+            if (!usbAddress_.empty() && Clock::now() - lastUsbCheck_ >= kUsbCheckTime) {
+                lock.unlock();
+                const bool present = findUsbAddress(serial_) == usbAddress_;
+                lock.lock();
+                lastUsbCheck_ = Clock::now();
+                if (!present) {
+                    fail("the Kinect was unplugged");
+                    continue;
+                }
+            }
+
             const Stream wanted = !acquiring_ ? Stream::None
                                   : settings_.component == reg::kComponentIntensity ? Stream::Color
                                                                                     : Stream::Depth;
@@ -334,7 +348,7 @@ void KinectDevice::run() noexcept {
                 lastFrame_ = Clock::now();
                 if (!switched) error = "the Kinect does not answer";
             } else if (current == Stream::None) {
-                workChanged_.wait(lock);
+                workChanged_.wait_for(lock, kUsbCheckTime);
             } else {
                 const auto timeout = receiving_ ? kFrameTimeout : kFirstFrameTimeout;
                 if (Clock::now() - lastFrame_ > timeout)
@@ -385,6 +399,7 @@ bool KinectDevice::connect() {
     device_->setColorFrameListener(this);
     device_->setIrAndDepthFrameListener(this);
 
+    usbAddress_ = findUsbAddress(serial);
     log("Kinect " + serial + " connected");
     {
         std::lock_guard<std::mutex> lock(mutex_);
