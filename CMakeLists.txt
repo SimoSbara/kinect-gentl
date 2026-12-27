@@ -30,7 +30,7 @@ find_package(freenect2 CONFIG REQUIRED)
 # The protocol, the server and the register map come from the producer. Only
 # the sources: its own CMakeLists.txt needs the EMVA header, useless here.
 # To use a local checkout: -DFETCHCONTENT_SOURCE_DIR_RGBD_PRODUCER=path
-set(RGBD_PRODUCER_REPOSITORY "git@github.com:SimoSbara/network-gentl-producer.git"
+set(RGBD_PRODUCER_REPOSITORY "https://github.com/SimoSbara/network-gentl-producer.git"
   CACHE STRING "Git repository of the GenTL producer")
 include(FetchContent)
 FetchContent_Declare(rgbd_producer
