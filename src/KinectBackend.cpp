@@ -29,8 +29,13 @@ void selectComponent(Settings& settings, std::uint32_t component) {
         case reg::kComponentInfrared: pixelFormat = reg::kPfncMono16; break;
         case reg::kComponentIntensity:
             pixelFormat = reg::kPfncRGB8;
+#ifdef KINECT_NEON
+            width = kSensorColorWidth;  // the JPEG of the sensor is sent as it is
+            height = kSensorColorHeight;
+#else
             width = kColorWidth;
             height = kColorHeight;
+#endif
             bytesPerPixel = 3;
             break;
         default: throw Error(ErrorCode::InvalidValue, "unsupported component");

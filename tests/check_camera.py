@@ -14,7 +14,7 @@ import time
 
 import numpy as np
 
-# Component: (pixel format, width, height, channels)
+# Component: (pixel format, width, height, channels); the colour can also be 1920x1080
 COMPONENTS = {
     "Range": ("Coord3D_C16", 512, 424, 1),
     "Infrared": ("Mono16", 512, 424, 1),
@@ -29,6 +29,8 @@ def fetch(ia, name, timeout=3):
         image = buffer.payload.components[0]
         pixel_format, width, height, channels = COMPONENTS[name]
         assert image.data_format == pixel_format, image.data_format
+        if name == "Intensity" and image.width == 1920:
+            width, height = 1920, 1080  # the server forwards the images of the sensor
         assert (image.width, image.height) == (width, height)
         shape = (height, width) if channels == 1 else (height, width, channels)
         return buffer.module.frame_id, buffer.timestamp_ns, image.data.reshape(shape).copy()

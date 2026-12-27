@@ -51,8 +51,10 @@ cmake --build build -j3
 ctest --test-dir build
 ```
 
-Here libfreenect2 only talks to the sensor. Depth, infrared and colour are
-computed by this server (`KINECT_NEON`, on by default on ARM64).
+Here libfreenect2 only talks to the sensor (`KINECT_NEON`, on by default on ARM64).
+Depth and infrared are computed by this server. The colour images are sent as the
+sensor makes them, JPEG of 1920x1080 pixels, and decoded by the producer. On Windows
+they are 960x540 and not compressed.
 
 ## Running
 

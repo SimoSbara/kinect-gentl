@@ -9,7 +9,6 @@
 #include <libfreenect2/packet_pipeline.h>
 
 #ifdef KINECT_NEON
-#include "ColorDecoder.h"
 #include "DepthNeon.h"
 #endif
 #include "Conversion.h"
@@ -187,15 +186,13 @@ void KinectDevice::process(const Job& job) {
         pixels.swap(spare_);
     }
     const Clock::time_point begin = Clock::now();
-    pixels.resize(settings.payloadSize);
-    convert(*job.frame, settings, pixels);
-    const Clock::duration time = Clock::now() - begin;
-
     rgbd::FrameInfo info = job.info;
     info.pixelFormat = settings.pixelFormat;
     info.width = settings.width;
     info.height = settings.height;
-    info.payloadSize = pixels.size();
+    info.payloadSize = settings.payloadSize;
+    convert(*job.frame, settings, info, pixels);
+    const Clock::duration time = Clock::now() - begin;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         // Two frames converted together can end in the wrong order.
@@ -245,15 +242,18 @@ void KinectDevice::runConverter() noexcept {
 
 // The frames are raw: their size is in bytes_per_pixel.
 void KinectDevice::convert(const Frame& frame, const Settings& settings,
-                           std::vector<std::uint8_t>& pixels) {
+                           rgbd::FrameInfo& info, std::vector<std::uint8_t>& pixels) {
     if (frame.format != Frame::Raw) throw Error(ErrorCode::Io, "unexpected frame format");
     if (settings.component == reg::kComponentIntensity) {
-        thread_local ColorDecoder decoder;
-        decoder.decode(frame.data, frame.bytes_per_pixel, pixels.data());
+        // The client decodes it: it is faster, and the network carries less.
+        pixels.assign(frame.data, frame.data + frame.bytes_per_pixel);
+        info.encoding = rgbd::Encoding::JpegMirrored;
+        info.encodedSize = pixels.size();
         return;
     }
     if (frame.bytes_per_pixel < DepthNeon::kPacketSize)
         throw Error(ErrorCode::Io, "incomplete depth packet");
+    pixels.resize(info.payloadSize);
     values_.resize(DepthNeon::kPixels);
     if (settings.component == reg::kComponentRange) {
         depthNeon_->computeDepth(frame.data, 0.0f, 65535.0f, values_.data(), nullptr);
@@ -267,12 +267,13 @@ void KinectDevice::convert(const Frame& frame, const Settings& settings,
 #else
 
 void KinectDevice::convert(const Frame& frame, const Settings& settings,
-                           std::vector<std::uint8_t>& pixels) {
+                           rgbd::FrameInfo& info, std::vector<std::uint8_t>& pixels) {
     const bool isColor = settings.component == reg::kComponentIntensity;
     const std::size_t scale = isColor ? 2 : 1;
     if (frame.width != scale * settings.width || frame.height != scale * settings.height ||
         frame.bytes_per_pixel != 4)
         throw Error(ErrorCode::Io, "unexpected frame format");
+    pixels.resize(info.payloadSize);
     const auto* values = reinterpret_cast<const float*>(frame.data);
     if (isColor)
         convertColor(frame.data, frame.format == Frame::RGBX, pixels.data());

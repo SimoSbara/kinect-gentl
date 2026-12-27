@@ -83,7 +83,7 @@ private:
     bool accept(libfreenect2::Frame::Type type, const libfreenect2::Frame& frame, Job& job);
     void process(const Job& job);
     void runConverter() noexcept;
-    void convert(const libfreenect2::Frame& frame, const Settings& settings,
+    void convert(const libfreenect2::Frame& frame, const Settings& settings, rgbd::FrameInfo& info,
                  std::vector<std::uint8_t>& pixels);
     void logSpeed(std::uint32_t sequence, Clock::duration time);
 

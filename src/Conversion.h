@@ -14,6 +14,8 @@ constexpr std::size_t kDepthWidth = 512;
 constexpr std::size_t kDepthHeight = 424;
 constexpr std::size_t kColorWidth = 960;  // half of the sensor
 constexpr std::size_t kColorHeight = 540;
+constexpr std::size_t kSensorColorWidth = 1920;
+constexpr std::size_t kSensorColorHeight = 1080;
 
 // Millimetres. Invalid values and those outside [min, max] become 0.
 void convertDepth(const float* src, std::uint32_t min, std::uint32_t max, std::uint8_t* dst);

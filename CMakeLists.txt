@@ -35,7 +35,7 @@ set(RGBD_PRODUCER_REPOSITORY "git@github.com:SimoSbara/rgbd-gentl-producer.git"
 include(FetchContent)
 FetchContent_Declare(rgbd_producer
   GIT_REPOSITORY "${RGBD_PRODUCER_REPOSITORY}"
-  GIT_TAG d328c55
+  GIT_TAG 8251a94
   SOURCE_SUBDIR sources-only)  # does not exist: nothing is added to the build
 FetchContent_MakeAvailable(rgbd_producer)
 
