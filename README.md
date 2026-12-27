@@ -18,7 +18,7 @@ On an Arduino UNO Q the LED matrix shows the state of the camera:
 
 | Ready | Kinect not connected |
 |---|---|
-| ![Moving fringes, then 3D](docs/led-ready.gif) | ![Pulsing KO](docs/led-missing.gif) |
+| ![Moving fringes, then 3D](docs/media/led-ready.gif) | ![Pulsing KO](docs/media/led-missing.gif) |
 
 It is developed on Windows x64; the final host is an Arduino UNO Q (Debian, ARM64).
 
@@ -253,8 +253,8 @@ power supply: the server keeps looking for it, there is nothing to restart.
 
 | LED matrix | Meaning |
 |---|---|
-| ![Moving fringes, then 3D](docs/led-ready.gif) | The Kinect is connected. The fringes are a sine shifted by 0, 120 and 240 degrees, as the light with which the sensor measures the distance |
-| ![Pulsing KO](docs/led-missing.gif) | The server runs, but the Kinect is unplugged or has no power |
+| ![Moving fringes, then 3D](docs/media/led-ready.gif) | The Kinect is connected. The fringes are a sine shifted by 0, 120 and 240 degrees, as the light with which the sensor measures the distance |
+| ![Pulsing KO](docs/media/led-missing.gif) | The server runs, but the Kinect is unplugged or has no power |
 | Off, or something else | The server does not run, or the sketch is not loaded |
 
 The matrix belongs to the microcontroller, which needs a sketch, loaded once from the
