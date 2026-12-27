@@ -16,6 +16,7 @@
 
 #include "KinectBackend.h"
 #include "KinectDevice.h"
+#include "LedMatrix.h"
 #include "UsbTransfers.h"
 #include "net/DeviceServer.h"
 
@@ -74,6 +75,7 @@ int main(int argc, char** argv) {
                                        static_cast<std::uint16_t>(port));
         std::printf("listening on %s port %u\n", host, static_cast<unsigned>(server.port()));
         std::fflush(stdout);
+        const kinect::LedMatrix ledMatrix;
         while (!g_stop) std::this_thread::sleep_for(std::chrono::milliseconds(100));
     } catch (const std::exception& error) {
         std::fprintf(stderr, "%s\n", error.what());

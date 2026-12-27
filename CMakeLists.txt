@@ -56,6 +56,7 @@ add_executable(kinect_server
   src/FrameClock.cpp
   src/KinectBackend.cpp
   src/KinectDevice.cpp
+  src/LedMatrix.cpp
   src/main.cpp)
 target_compile_definitions(kinect_server PRIVATE KINECT_SERVER_VERSION="${PROJECT_VERSION}")
 target_include_directories(kinect_server SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS})

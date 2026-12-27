@@ -89,6 +89,18 @@ measurements on them.
 `LIBFREENECT2_LOGGER_LEVEL=debug` shows the messages of libfreenect2 and, every 150
 frames, the frame rate, the conversion time and the missing frames.
 
+### LED matrix of the Arduino UNO Q
+
+While the server runs, the board shows "3D" on its LED matrix. The matrix belongs
+to the microcontroller, which needs a sketch, loaded once from the board itself.
+It replaces the sketch that is there:
+
+```
+arduino-cli compile --profile default --upload unoq/led_matrix
+```
+
+The server works without it too.
+
 ## Testing with a camera
 
 With the server running, in an environment with `harvesters` and `numpy`:
