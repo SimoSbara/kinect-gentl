@@ -3,11 +3,11 @@
 Server that reads an Xbox Kinect v2 with
 [libfreenect2](https://github.com/OpenKinect/libfreenect2) and publishes it over
 TCP for the GenTL producer
-[rgbd-gentl-producer](https://github.com/SimoSbara/rgbd-gentl-producer), so that
+[network-gentl-producer](https://github.com/SimoSbara/network-gentl-producer), so that
 GenICam applications such as Harvester and ImpactControlCenter can use it.
 
 ```
-Kinect v2 --USB 3--> kinect_server --TCP--> rgbd_gentl_producer.cti --> application
+Kinect v2 --USB 3--> kinect_server --TCP--> network_gentl_producer.cti --> application
 ```
 
 The server also sends `xml/kinect.xml`, the GenICam description of the camera: the
@@ -113,7 +113,7 @@ The server works without it too.
 With the server running, in an environment with `harvesters` and `numpy`:
 
 ```
-python tests/check_camera.py <path to rgbd_gentl_producer.cti> 127.0.0.1 Range
+python tests/check_camera.py <path to network_gentl_producer.cti> 127.0.0.1 Range
 ```
 
 The other checks are `Infrared`, `Intensity`, `restart`, `rates`,
