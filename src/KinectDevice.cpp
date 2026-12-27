@@ -102,6 +102,7 @@ void KinectDevice::stop() {
         std::lock_guard<std::mutex> lock(mutex_);
         acquiring_ = false;
         hasFrame_ = false;
+        failure_.clear();  // the clients open the next stream before they start it
     }
     workChanged_.notify_all();
 }
