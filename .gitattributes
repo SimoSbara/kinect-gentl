@@ -1,2 +1,4 @@
 # Patches must keep the line endings of the files they change.
 *.patch -text
+# systemd does not accept Windows line endings.
+*.service text eol=lf

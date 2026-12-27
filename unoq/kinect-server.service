@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Starts the server with the board. To install it, see README.md.
+[Unit]
+Description=Kinect v2 GenTL server
+After=network.target arduino-router.service
+# Without the Kinect the server ends at once: try again for as long as needed.
+StartLimitIntervalSec=0
+
+[Service]
+User=arduino
+ExecStart=/home/arduino/kinect-gentl/build/kinect_server 0.0.0.0
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

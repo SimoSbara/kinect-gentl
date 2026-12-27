@@ -66,7 +66,8 @@ it prints `Kinect ... connected` and `listening on 0.0.0.0 port 48210`. Anyone o
 network can use the camera: do this only on a network that you trust. `Ctrl+C` stops
 the server.
 
-If you want, load the [sketch of the LED matrix](#led-matrix-of-the-arduino-uno-q) too.
+If you want, load the [sketch of the LED matrix](#led-matrix-of-the-arduino-uno-q) and
+make the server [start with the board](#starting-with-the-board).
 
 ### 3. Build the producer on the PC
 
@@ -174,6 +175,29 @@ measurements on them.
 
 `LIBFREENECT2_LOGGER_LEVEL=debug` shows the messages of libfreenect2 and, every 150
 frames, the frame rate, the conversion time and the missing frames.
+
+### Starting with the board
+
+On the Arduino UNO Q the server can start by itself when the board is powered, like a
+real camera. Stop the one started by hand, then, in the folder of this repository:
+
+```
+sudo cp unoq/kinect-server.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now kinect-server
+```
+
+The service expects the program in `/home/arduino/kinect-gentl/build` and listens on
+every network of the board: change the file if you need something else. If the Kinect
+is missing it tries again every few seconds.
+
+| Command | Use |
+|---|---|
+| `systemctl status kinect-server` | is it running? |
+| `journalctl -u kinect-server -f` | its messages |
+| `sudo systemctl restart kinect-server` | after building a new version |
+| `sudo systemctl stop kinect-server` | before starting it by hand |
+| `sudo systemctl disable --now kinect-server` | no longer start with the board |
 
 ### LED matrix of the Arduino UNO Q
 
