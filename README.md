@@ -68,7 +68,9 @@ kinect_server [--cpu | --threads N] [address] [port]
 
 It listens on 127.0.0.1 port 48210 unless told otherwise. The protocol has no
 access control: use other addresses only on a trusted network. On the client, set
-`RGBD_GENTL_DEVICES` to the address of the server before starting the application.
+`RGBD_GENTL_DEVICES` to the address of the server before starting the application. The
+producer has an
+[example with Balluff ImpactControlCenter](https://github.com/SimoSbara/network-gentl-producer#example-balluff-impactcontrolcenter).
 
 A Kinect that is unplugged ends the acquisition with an error; the server opens it
 again when it comes back.
