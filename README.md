@@ -16,6 +16,100 @@ feature needs a node there and a register in `src/KinectBackend.cpp`.
 
 It is developed on Windows x64; the final host is an Arduino UNO Q (Debian, ARM64).
 
+## Getting started
+
+From nothing to the images of the Kinect on a Windows PC, with the server on an
+Arduino UNO Q. You need:
+
+- a Kinect v2 with its adapter for Windows (power supply and USB 3);
+- an Arduino UNO Q with its system already set up and connected to your network, and
+  a powered USB-C hub with USB 3 ports;
+- a 64-bit Windows PC with [Git](https://git-scm.com),
+  [CMake](https://cmake.org/download/) 3.20+ and Visual Studio 2022 with the C++
+  tools.
+
+### 1. Prepare the board
+
+In a terminal of the board, also through SSH, install the tools and build
+libfreenect2:
+
+```
+sudo apt update
+sudo apt install build-essential cmake git pkg-config libusb-1.0-0-dev libturbojpeg0-dev
+cd ~
+git clone --branch v0.2.1 --depth 1 https://github.com/OpenKinect/libfreenect2.git
+cd libfreenect2
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_EXAMPLES=OFF -DENABLE_CXX11=ON -DENABLE_OPENCL=OFF -DENABLE_OPENGL=OFF -DCMAKE_INSTALL_PREFIX=$HOME/freenect2
+cmake --build build -j3 --target install
+sudo cp platform/linux/udev/90-kinect2.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules
+```
+
+Then connect the Kinect to the hub, or unplug it and plug it in again.
+
+### 2. Build and start the server
+
+Still on the board:
+
+```
+cd ~
+git clone https://github.com/SimoSbara/kinect-gentl.git
+cd kinect-gentl
+cmake -B build -DCMAKE_PREFIX_PATH=$HOME/freenect2
+cmake --build build -j3
+hostname -I
+./build/kinect_server 0.0.0.0
+```
+
+`hostname -I` prints the address of the board, needed below. The server is ready when
+it prints `Kinect ... connected` and `listening on 0.0.0.0 port 48210`. Anyone on the
+network can use the camera: do this only on a network that you trust. `Ctrl+C` stops
+the server.
+
+If you want, load the [sketch of the LED matrix](#led-matrix-of-the-arduino-uno-q) too.
+
+### 3. Build the producer on the PC
+
+In PowerShell, in the folder where you want the sources:
+
+```powershell
+git clone https://github.com/microsoft/vcpkg.git
+.\vcpkg\bootstrap-vcpkg.bat
+git clone https://github.com/SimoSbara/network-gentl-producer.git
+cd network-gentl-producer
+cmake -P cmake/FetchGenTLHeader.cmake
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_TOOLCHAIN_FILE="$PWD/../vcpkg/scripts/buildsystems/vcpkg.cmake"
+cmake --build build --config Release
+```
+
+The result is `build\Release\network_gentl_producer.cti`.
+
+### 4. See the images
+
+With the server running, start a GenICam application from the same window, for
+example [Balluff ImpactControlCenter](https://github.com/SimoSbara/network-gentl-producer#example-balluff-impactcontrolcenter).
+Replace the address with that of the board:
+
+```powershell
+$env:GENICAM_GENTL64_PATH = "$PWD\build\Release"
+$env:RGBD_GENTL_DEVICES = "192.168.1.50"
+& "C:\Program Files\Balluff\ImpactAcquire\bin\x64\ImpactControlCenter.exe"
+```
+
+Open the camera `KINECT-V2-...` and start the acquisition. While it is stopped,
+`ComponentSelector` chooses the image: `Range` (depth in millimetres), `Infrared` or
+`Intensity` (colour). `Range` looks almost black on a 16-bit scale: reduce the range
+of the display.
+
+### If something does not work
+
+| Problem | What to check |
+|---|---|
+| The server never prints `connected` | The power supply of the Kinect, the USB 3 port, the udev rule; then plug the Kinect in again |
+| No camera in the application | `Test-NetConnection 192.168.1.50 -Port 48210` must succeed; the variables must be set before the application starts, in the same window |
+| Still no camera | Build the server and the producer from the current versions: their protocol versions must match |
+| Few images per second | The network: at 30 Hz `Range` needs about 100 Mbit/s and `Intensity` about 220, more than most Wi-Fi connections of the board |
+
 ## Building on Windows
 
 You need Visual Studio 2022, CMake 3.20+ and [vcpkg](https://github.com/microsoft/vcpkg),
@@ -36,24 +130,8 @@ The Kinect needs a USB 3 port and the
 
 ## Building on Debian ARM64
 
-The system needs `build-essential cmake git pkg-config libusb-1.0-0-dev
-libturbojpeg0-dev` and libfreenect2 0.2.1, without OpenCL or OpenGL:
-
-```
-git clone --branch v0.2.1 --depth 1 https://github.com/OpenKinect/libfreenect2.git
-cd libfreenect2
-cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_EXAMPLES=OFF -DENABLE_CXX11=ON -DENABLE_OPENCL=OFF -DENABLE_OPENGL=OFF -DCMAKE_INSTALL_PREFIX=$HOME/freenect2
-cmake --build build -j3 --target install
-sudo cp platform/linux/udev/90-kinect2.rules /etc/udev/rules.d/
-```
-
-Then, in this repository:
-
-```
-cmake -B build -DCMAKE_PREFIX_PATH=$HOME/freenect2
-cmake --build build -j3
-ctest --test-dir build
-```
+The commands are in [Getting started](#1-prepare-the-board); `ctest --test-dir build`
+runs the unit tests. OpenCL and OpenGL are not needed.
 
 Here libfreenect2 only talks to the sensor (`KINECT_NEON`, on by default on ARM64).
 Depth and infrared are computed by this server. The colour images are sent as the
