@@ -91,7 +91,8 @@ frames, the frame rate, the conversion time and the missing frames.
 
 ### LED matrix of the Arduino UNO Q
 
-While the server runs, the board shows "3D" on its LED matrix. The matrix belongs
+While the server runs, the LED matrix of the board shows a sine shifted by 0, 120
+and 240 degrees, as the light of the sensor, and then "3D". The matrix belongs
 to the microcontroller, which needs a sketch, loaded once from the board itself.
 It replaces the sketch that is there:
 
