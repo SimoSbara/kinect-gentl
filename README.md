@@ -191,7 +191,7 @@ the Kinect and a Gigabit Ethernet adapter on the same USB-C hub:
 | Image | Data of each image | Cable | Wi-Fi |
 |---|---|---|---|
 | `Range` | 0.43 MB | 30 fps | about 7 fps |
-| `Infrared` | 0.43 MB | 30 fps | not measured |
+| `Infrared` | 0.43 MB | 30 fps | about 7 fps |
 | `Intensity`, 1920x1080 | about 0.85 MB, JPEG | 15 fps, all that the sensor sent | about 7 fps |
 
 The Kinect halves the frame rate of the colour when there is little light, as in this
