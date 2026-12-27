@@ -210,4 +210,6 @@ under Apache 2.0 or GPL 2.0, and is used here under Apache 2.0. libusb is
 LGPL 2.1 or later and is linked dynamically. Whoever distributes the compiled
 programs must also follow the licenses of these libraries.
 
-This project is not affiliated with Microsoft. Kinect and Xbox are its trademarks.
+This project is not affiliated with, sponsored or endorsed by Microsoft, Arduino or
+Balluff. Kinect and Xbox are trademarks of Microsoft; the other names and trademarks
+belong to their owners, and are used here only to say what the project works with.
