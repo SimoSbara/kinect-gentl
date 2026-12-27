@@ -112,24 +112,19 @@ private:
     TimestampExtender timestamps_;
     FrameSelector selector_;
     bool hasFrame_ = false;
-    std::uint64_t lastFrameId_ = 0;  // given to the client, if hasLastFrame_
-    bool hasLastFrame_ = false;
     rgbd::FrameInfo info_;
     std::vector<std::uint8_t> pixels_;
     std::vector<std::uint8_t> spare_;
 #ifdef KINECT_NEON
     // Made once, when the first stream gives the calibration, and never changed.
     std::unique_ptr<DepthNeon> depthNeon_;
-    std::vector<float> values_;  // used by the converter of the depth
+    std::vector<float> values_;  // used by converter_
 
-    // libfreenect2 drops the next frame if its thread is busy: these threads
-    // convert the frames instead. There are two because a colour frame can take
-    // longer than the time between two frames; the depth is converted by one at
-    // a time, with the threads of DepthNeon.
+    // libfreenect2 drops the next frame if its thread is busy: this thread
+    // converts the frames instead.
     std::condition_variable jobReady_;
     Job nextJob_;  // only the most recent
-    bool depthBusy_ = false;
-    std::vector<std::thread> converters_;
+    std::thread converter_;
     libfreenect2::DumpPacketPipeline* pipeline_ = nullptr;  // belongs to device_
 #endif
 

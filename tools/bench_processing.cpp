@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Measures DepthNeon and ColorDecoder on frames saved by record_raw, and compares
+// Measures DepthNeon on frames saved by record_raw, and compares
 // the depth with a plain version of the algorithm of libfreenect2.
 //
 //   bench_processing DIRECTORY [seconds per test]
@@ -17,7 +17,6 @@
 #include <thread>
 #include <vector>
 
-#include "../src/ColorDecoder.h"
 #include "../src/Conversion.h"
 #include "../src/DepthNeon.h"
 
@@ -260,32 +259,6 @@ void measure(const char* name, DepthNeon& engine, double seconds, std::size_t fr
     std::fflush(stdout);
 }
 
-void measureColor(const std::string& directory, double seconds) {
-    using Clock = std::chrono::steady_clock;
-    std::vector<std::vector<char>> images;
-    for (int i = 0; i < 100; ++i) {
-        char name[32];
-        std::snprintf(name, sizeof(name), "color_%02d.jpg", i);
-        std::ifstream file(directory + name, std::ios::binary);
-        if (!file) break;
-        images.emplace_back(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-    }
-    if (images.empty()) return;
-    kinect::ColorDecoder decoder;
-    std::vector<std::uint8_t> pixels(kinect::kColorWidth * kinect::kColorHeight * 3);
-    std::size_t count = 0;
-    double total = 0;
-    const Clock::time_point begin = Clock::now();
-    while (total < seconds) {
-        const std::vector<char>& image = images[count++ % images.size()];
-        decoder.decode(reinterpret_cast<const std::uint8_t*>(image.data()), image.size(),
-                       pixels.data());
-        total = std::chrono::duration<double>(Clock::now() - begin).count();
-    }
-    std::printf("color     1 thread:  %6.2f ms = %5.1f Hz\n", 1000 * total / double(count),
-                double(count) / total);
-}
-
 int run(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "Usage: bench_processing DIRECTORY [seconds per test]\n");
@@ -366,7 +339,6 @@ int run(int argc, char** argv) {
             engine.computeInfrared(packets[i].data(), other.data());
         });
     }
-    measureColor(directory, seconds);
     return 0;
 }
 

@@ -8,7 +8,7 @@ set(is_arm64 OFF)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
   set(is_arm64 ON)
 endif()
-option(KINECT_NEON "Compute depth, infrared and colour here instead of in libfreenect2" ${is_arm64})
+option(KINECT_NEON "Compute depth and infrared here instead of in libfreenect2" ${is_arm64})
 
 get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if(NOT multi_config AND NOT CMAKE_BUILD_TYPE)
@@ -63,17 +63,12 @@ target_include_directories(kinect_server SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS
 target_link_libraries(kinect_server PRIVATE rgbd_server ${freenect2_LIBRARIES})
 
 if(KINECT_NEON)
-  find_path(TurboJPEG_INCLUDE_DIR turbojpeg.h REQUIRED)
-  find_library(TurboJPEG_LIBRARY turbojpeg REQUIRED)
-  add_library(kinect_processing STATIC
-    src/ColorDecoder.cpp
-    src/DepthNeon.cpp)
+  add_library(kinect_processing STATIC src/DepthNeon.cpp)
   if(NOT MSVC)
     # The order of the instructions matters on processors that cannot change it.
     target_compile_options(kinect_processing PRIVATE -mtune=cortex-a53)
   endif()
-  target_include_directories(kinect_processing SYSTEM PRIVATE ${TurboJPEG_INCLUDE_DIR})
-  target_link_libraries(kinect_processing PUBLIC ${TurboJPEG_LIBRARY} Threads::Threads)
+  target_link_libraries(kinect_processing PUBLIC Threads::Threads)
   target_compile_definitions(kinect_server PRIVATE KINECT_NEON)
   target_link_libraries(kinect_server PRIVATE kinect_processing)
 

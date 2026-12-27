@@ -45,7 +45,7 @@ Frame::Type frameType(std::uint32_t component) {
 
 KinectDevice::KinectDevice(const Processing& processing) : processing_(processing) {
 #ifdef KINECT_NEON
-    for (int i = 0; i < 2; ++i) converters_.emplace_back(&KinectDevice::runConverter, this);
+    converter_ = std::thread(&KinectDevice::runConverter, this);
 #endif
     thread_ = std::thread(&KinectDevice::run, this);
 }
@@ -60,7 +60,7 @@ KinectDevice::~KinectDevice() {
     thread_.join();
 #ifdef KINECT_NEON
     jobReady_.notify_all();
-    for (std::thread& converter : converters_) converter.join();
+    converter_.join();
 #endif
 }
 
@@ -89,7 +89,6 @@ void KinectDevice::start(const Settings& settings) {
         ++acquisition_;
         failure_.clear();
         hasFrame_ = false;
-        hasLastFrame_ = false;
         speedFrames_ = 0;
         speedTime_ = {};
         selector_.restart();
@@ -195,14 +194,10 @@ void KinectDevice::process(const Job& job) {
     const Clock::duration time = Clock::now() - begin;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        // Two frames converted together can end in the wrong order.
-        if (acquiring_ && job.acquisition == acquisition_ &&
-            (!hasLastFrame_ || info.frameId > lastFrameId_)) {
+        if (acquiring_ && job.acquisition == acquisition_) {
             info_ = info;
             pixels_.swap(pixels);
             hasFrame_ = true;
-            hasLastFrame_ = true;
-            lastFrameId_ = info.frameId;
             logSpeed(job.frame->sequence, time);
         }
         spare_.swap(pixels);
@@ -215,14 +210,8 @@ void KinectDevice::process(const Job& job) {
 void KinectDevice::runConverter() noexcept {
     std::unique_lock<std::mutex> lock(mutex_);
     while (true) {
-        const auto isDepth = [this] {
-            return nextJob_.settings.component != reg::kComponentIntensity;
-        };
-        jobReady_.wait(lock,
-                       [&] { return quit_ || (nextJob_.frame && !(isDepth() && depthBusy_)); });
+        jobReady_.wait(lock, [this] { return quit_ || nextJob_.frame; });
         if (quit_) return;
-        const bool depth = isDepth();
-        if (depth) depthBusy_ = true;
         Job job;
         std::swap(job, nextJob_);
         lock.unlock();
@@ -233,10 +222,6 @@ void KinectDevice::runConverter() noexcept {
         }
         job.frame.reset();  // frees the memory without holding the mutex
         lock.lock();
-        if (depth) {
-            depthBusy_ = false;
-            jobReady_.notify_all();
-        }
     }
 }
 
