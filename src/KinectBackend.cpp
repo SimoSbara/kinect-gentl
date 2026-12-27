@@ -8,7 +8,8 @@
 
 #include "Conversion.h"
 #include "KinectDevice.h"
-#include "backend/DeviceRegisters.h"
+#include "KinectRegisters.h"
+#include "KinectXml.h"
 #include "common/Error.h"
 #include "common/RegisterMap.h"
 
@@ -17,7 +18,6 @@ namespace {
 
 using rgbd::Error;
 using rgbd::ErrorCode;
-namespace reg = rgbd::reg;
 
 void selectComponent(Settings& settings, std::uint32_t component) {
     std::size_t width = kDepthWidth;
@@ -128,6 +128,8 @@ public:
     }
 
     ~KinectSession() override { device_->stop(); }
+
+    std::string xml() override { return kinectXml(); }
 
     void readRegisters(std::uint64_t address, void* dst, std::size_t size) override {
         std::lock_guard<std::mutex> lock(mutex_);

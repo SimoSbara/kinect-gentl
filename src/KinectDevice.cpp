@@ -12,7 +12,7 @@
 #include "DepthNeon.h"
 #endif
 #include "Conversion.h"
-#include "backend/DeviceRegisters.h"
+#include "KinectRegisters.h"
 #include "common/Error.h"
 
 namespace kinect {
@@ -22,7 +22,6 @@ using libfreenect2::Frame;
 using rgbd::Error;
 using rgbd::ErrorCode;
 using std::chrono::milliseconds;
-namespace reg = rgbd::reg;
 
 constexpr milliseconds kRetryTime{2000};
 constexpr milliseconds kFirstFrameTimeout{6000};

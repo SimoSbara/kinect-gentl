@@ -10,6 +10,10 @@ GenICam applications such as Harvester and ImpactControlCenter can use it.
 Kinect v2 --USB 3--> kinect_server --TCP--> rgbd_gentl_producer.cti --> application
 ```
 
+The server also sends `xml/kinect.xml`, the GenICam description of the camera: the
+producer passes it to the application without knowing what the Kinect can do. A new
+feature needs a node there and a register in `src/KinectBackend.cpp`.
+
 It is developed on Windows x64; the final host is an Arduino UNO Q (Debian, ARM64).
 
 ## Building on Windows
@@ -113,7 +117,7 @@ python tests/check_camera.py <path to rgbd_gentl_producer.cti> 127.0.0.1 Range
 ```
 
 The other checks are `Infrared`, `Intensity`, `restart`, `rates`,
-`depth` and `settings`.
+`depth`, `settings` and `nodes`.
 
 ## Licensing
 

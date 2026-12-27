@@ -4,7 +4,7 @@
     python tests/check_camera.py CTI ADDRESS CHECK
 
 CHECK is Range, Infrared or Intensity (1000 frames, about 35 s each), or
-restart, rates, depth, settings. A server has one client at a time: run one check at a time
+restart, rates, depth, settings, nodes. A server has one client at a time: run one check at a time
 on each camera.
 """
 import argparse
@@ -137,12 +137,30 @@ def check_settings(h):
     assert kept == values, "the settings were not kept"
 
 
+def check_nodes(ia):
+    """Every feature of the XML must have its registers in the server."""
+    from genicam.genapi import EAccessMode
+    url = ia.remote_device.port.url_info_list[0]
+    print("XML", url.file_name, url.file_size, "bytes")
+    assert url.file_name.startswith("camera_"), "the server does not send its XML"
+    read = 0
+    for name in COMPONENTS:
+        ia.remote_device.node_map.ComponentSelector.value = name
+        for node in ia.remote_device.node_map.nodes:
+            if (node.node.get_access_mode() in (EAccessMode.RO, EAccessMode.RW)
+                    and hasattr(node, "to_string")):
+                node.to_string()
+                read += 1
+    print(read, "values read")
+    assert read > 100
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("cti")
     parser.add_argument("address")
-    parser.add_argument("check", choices=[*COMPONENTS, "restart", "rates", "depth", "settings"])
+    parser.add_argument("check", choices=[*COMPONENTS, "restart", "rates", "depth", "settings", "nodes"])
     parser.add_argument("--frames", type=int, default=1000)
     parser.add_argument("--save", help="write the last image to this .npy file")
     args = parser.parse_args()
@@ -164,7 +182,8 @@ def main():
             if args.check in COMPONENTS:
                 check_component(ia, args.check, args.frames, args.save)
             else:
-                {"restart": check_restart, "rates": check_rates, "depth": check_depth}[args.check](ia)
+                {"restart": check_restart, "rates": check_rates, "depth": check_depth,
+                 "nodes": check_nodes}[args.check](ia)
             set_defaults(ia)
             ia.destroy()
     finally:

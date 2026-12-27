@@ -35,7 +35,7 @@ set(RGBD_PRODUCER_REPOSITORY "git@github.com:SimoSbara/rgbd-gentl-producer.git"
 include(FetchContent)
 FetchContent_Declare(rgbd_producer
   GIT_REPOSITORY "${RGBD_PRODUCER_REPOSITORY}"
-  GIT_TAG 8251a94
+  GIT_TAG da6c198
   SOURCE_SUBDIR sources-only)  # does not exist: nothing is added to the build
 FetchContent_MakeAvailable(rgbd_producer)
 
@@ -51,7 +51,16 @@ if(WIN32)
   target_link_libraries(rgbd_server PUBLIC ws2_32)
 endif()
 
+set(kinect_xml "${CMAKE_CURRENT_BINARY_DIR}/generated/KinectXml.cpp")
+add_custom_command(
+  OUTPUT "${kinect_xml}"
+  COMMAND "${CMAKE_COMMAND}" "-DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/xml/kinect.xml"
+          "-DOUTPUT=${kinect_xml}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedXml.cmake"
+  DEPENDS xml/kinect.xml cmake/EmbedXml.cmake
+  VERBATIM)
+
 add_executable(kinect_server
+  "${kinect_xml}"
   src/Conversion.cpp
   src/FrameClock.cpp
   src/KinectBackend.cpp
@@ -59,6 +68,7 @@ add_executable(kinect_server
   src/LedMatrix.cpp
   src/main.cpp)
 target_compile_definitions(kinect_server PRIVATE KINECT_SERVER_VERSION="${PROJECT_VERSION}")
+target_include_directories(kinect_server PRIVATE src)
 target_include_directories(kinect_server SYSTEM PRIVATE ${freenect2_INCLUDE_DIRS})
 target_link_libraries(kinect_server PRIVATE rgbd_server ${freenect2_LIBRARIES})
 
