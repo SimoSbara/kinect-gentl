@@ -22,6 +22,27 @@ On an Arduino UNO Q the LED matrix shows the state of the camera:
 
 It is developed on Windows x64; the final host is an Arduino UNO Q (Debian, ARM64).
 
+## Where the images are computed
+
+With the server on an Arduino UNO Q the work is shared between the board and the PC:
+
+| Image | Size | Sent by the board | Computed by |
+|---|---|---|---|
+| `Range`, `Infrared` | 512x424, that of the sensor | the finished image | the board, with NEON |
+| `Intensity` | 1920x1080, that of the sensor | the JPEG of the sensor, untouched | the PC: the producer decodes it inside the application |
+
+Full HD is only possible in this way, for two reasons:
+
+- **Network**: at 30 Hz the decoded images would need about 1500 Mbit/s, more than
+  Gigabit Ethernet. As JPEG they need about 200.
+- **Processor**: the board needs 38 ms to decode an image even at half the size, and a
+  new one can arrive every 33 ms.
+
+For the depth it is the opposite: the raw data of the sensor need about 650 Mbit/s, the
+finished image about 100, and the board is fast enough to compute it.
+
+A server on Windows sends `Intensity` at 960x540, not compressed.
+
 ## Getting started
 
 From nothing to the images of the Kinect on a Windows PC, with the server on an
@@ -141,10 +162,8 @@ The Kinect needs a USB 3 port and the
 The commands are in [Getting started](#1-prepare-the-board); `ctest --test-dir build`
 runs the unit tests. OpenCL and OpenGL are not needed.
 
-Here libfreenect2 only talks to the sensor (`KINECT_NEON`, on by default on ARM64).
-Depth and infrared are computed by this server. The colour images are sent as the
-sensor makes them, JPEG of 1920x1080 pixels, and decoded by the producer. On Windows
-they are 960x540 and not compressed.
+Here libfreenect2 only talks to the sensor (`KINECT_NEON`, on by default on ARM64), and
+the images are computed [as described above](#where-the-images-are-computed).
 
 ## Running
 
